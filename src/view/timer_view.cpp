@@ -738,11 +738,27 @@ QWidget* Timer_View::build_log_page()
                     return;
                 }
 
+                const int minutes = m_log_duration_spin->value();
+
+                // Capture the current time at the moment the button is clicked.
+                const QDateTime now = QDateTime::currentDateTime();
+
+                // Calculate the session's end time using the live timestamp.
+                const QDateTime started_at = m_log_start_edit->dateTime();
+                const QDateTime ended_at = started_at.addSecs(minutes * 60);
+
+                if (ended_at > now) {
+                    show_log_result(
+                        false,
+                        "A logged session cannot end in the future.");
+                    return;
+                }
+
                 emit manual_log_requested(
                     archetype_id,
                     title,
-                    m_log_start_edit->dateTime(),
-                    m_log_duration_spin->value(),
+                    started_at,
+                    minutes,
                     m_pending_scheduled_id,
                     m_pending_scheduled_recurring
                 );
