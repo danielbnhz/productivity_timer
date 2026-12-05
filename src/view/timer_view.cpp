@@ -1091,14 +1091,17 @@ void Timer_View::build_trends_page()
 
     m_trend_7_days_button = new QPushButton("7 Days", page);
     m_trend_4_weeks_button = new QPushButton("4 Weeks", page);
+    m_trend_4_months_button = new QPushButton("4 Months", page);
     m_trend_12_months_button = new QPushButton("12 Months", page);
 
     m_trend_7_days_button->setCheckable(true);
     m_trend_4_weeks_button->setCheckable(true);
     m_trend_12_months_button->setCheckable(true);
     m_trend_7_days_button->setChecked(true);
+    m_trend_4_months_button->setCheckable(true);
     m_trend_range_group->addButton(m_trend_7_days_button);
     m_trend_range_group->addButton(m_trend_4_weeks_button);
+    m_trend_range_group->addButton(m_trend_4_months_button);
     m_trend_range_group->addButton(m_trend_12_months_button);
 
     m_trend_7_days_button->setChecked(true);
@@ -1106,6 +1109,7 @@ void Timer_View::build_trends_page()
     button_layout->addStretch();
     button_layout->addWidget(m_trend_7_days_button);
     button_layout->addWidget(m_trend_4_weeks_button);
+    button_layout->addWidget(m_trend_4_months_button);
     button_layout->addWidget(m_trend_12_months_button);
     button_layout->addStretch();
 
@@ -1126,6 +1130,15 @@ void Timer_View::build_trends_page()
         );
 
         emit trend_range_changed(TrendRange::Weeks4);
+    });
+
+    connect(m_trend_4_months_button, &QPushButton::clicked,
+        this, [this]() {
+    m_trend_description->setText(
+        "Focused time over the last 4 months."
+    );
+
+    emit trend_range_changed(TrendRange::Months4);
     });
 
     connect(m_trend_12_months_button, &QPushButton::clicked,

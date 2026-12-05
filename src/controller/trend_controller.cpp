@@ -15,7 +15,7 @@ namespace productivity_timer
     const QDate& start_date,
     const QDate& end_date,
     QList<TrendPoint>& result
-)
+    )
     {
         result.clear();
 
@@ -173,4 +173,111 @@ namespace productivity_timer
 
         return result;
     }
+
+
+    QList<TrendPoint> TrendController::aggregate_monthly(
+    const QList<TrendPoint>& daily_points,
+    const QDate& start_date,
+    const QDate& end_date
+    ) const
+    {
+        QList<TrendPoint> result;
+
+        if (!start_date.isValid()
+            || !end_date.isValid()
+            || end_date < start_date)
+        {
+            return result;
+        }
+
+        QDate month = QDate(
+            start_date.year(),
+            start_date.month(),
+            1
+        );
+
+        const QDate last_month(
+            end_date.year(),
+            end_date.month(),
+            1
+        );
+
+        while (month <= last_month)
+        {
+            TrendPoint point;
+            point.date = month;
+
+            result.append(point);
+
+            month = month.addMonths(1);
+        }
+
+        for (const TrendPoint& daily : daily_points)
+        {
+            if (!daily.date.isValid())
+            {
+                continue;
+            }
+
+            const QDate month_start(
+                daily.date.year(),
+                daily.date.month(),
+                1
+            );
+
+            const int index =
+                (month_start.year() - start_date.year()) * 12
+                + (month_start.month() - start_date.month());
+
+            if (index < 0 || index >= result.size())
+            {
+                continue;
+            }
+
+            TrendPoint& monthly = result[index];
+
+            monthly.focused_ms += daily.focused_ms;
+            monthly.weighted_ms += daily.weighted_ms;
+            monthly.session_count += daily.session_count;
+        }
+
+        return result;
+    }
+
+
+    bool TrendController::load_monthly_trends(
+    const QDate& start_date,
+    const QDate& end_date,
+    QList<TrendPoint>& result
+)
+    {
+        result.clear();
+
+        if (!start_date.isValid()
+            || !end_date.isValid()
+            || end_date < start_date)
+        {
+            return false;
+        }
+
+        QList<TrendPoint> daily_points;
+
+        if (!load_daily_trends(
+                start_date,
+                end_date,
+                daily_points))
+        {
+            return false;
+        }
+
+        result = aggregate_monthly(
+            daily_points,
+            start_date,
+            end_date
+        );
+
+        return true;
+    }
+
+
 }

@@ -212,17 +212,36 @@ int main(int argc, char* argv[])
             start_date = today.addDays(-27);
             break;
 
+        case Timer_View::TrendRange::Months4:
+            start_date = QDate(
+                today.year(),
+                today.month(),
+                1
+            ).addMonths(-3);
+            break;
+
         case Timer_View::TrendRange::Months12:
-            // Monthly aggregation will be implemented later.
-            return;
+            start_date = QDate(
+                today.year(),
+                today.month(),
+                1
+            ).addMonths(-11);
+            break;
         }
 
         QList<productivity_timer::TrendPoint> points;
 
-        if (trend_controller.load_daily_trends(
-                start_date,
-                today,
-                points))
+        const bool monthly =
+            trend_range == Timer_View::TrendRange::Months4
+            || trend_range == Timer_View::TrendRange::Months12;
+
+        const bool loaded = monthly
+            ? trend_controller.load_monthly_trends(
+                  start_date, today, points)
+            : trend_controller.load_daily_trends(
+                  start_date, today, points);
+
+        if (loaded)
         {
             view.set_trend_points(points);
         }

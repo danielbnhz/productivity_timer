@@ -99,6 +99,7 @@ public:
     {
         Days7,
         Weeks4,
+        Months4,
         Months12
     };
     void show_timer_tab()
@@ -207,7 +208,7 @@ private:
     QPushButton* m_trend_7_days_button = nullptr;
     QPushButton* m_trend_4_weeks_button = nullptr;
     QPushButton* m_trend_12_months_button = nullptr;
-
+    QPushButton* m_trend_4_months_button = nullptr;
 
 };
 
