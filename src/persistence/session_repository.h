@@ -102,9 +102,13 @@ namespace productivity_timer
         bool load_all_archetypes(QList<TaskArchetype>& result);
 
 
+        void category_archive_requested(qint64 id);
 
         bool update_archetype_priority(qint64 archetype_id,
                                        Priority default_priority);
+
+        bool restore_archetype(qint64 archetype_id);
+
 
         bool archive_archetype(qint64 archetype_id);
 

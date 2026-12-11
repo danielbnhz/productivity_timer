@@ -930,6 +930,30 @@ void Timer_View::build_category_settings(
     m_add_category_button =
         new QPushButton("Add Category", category_group);
 
+    m_archive_category_button =
+       new QPushButton("Toggle Archive", category_group);
+
+    connect(m_archive_category_button, &QPushButton::clicked,
+        this, [this]() {
+    const int row = m_category_table->currentRow();
+
+    if (row < 0) {
+        emit category_archive_requested(-1);
+        return;
+    }
+
+    const auto* item = m_category_table->item(row, 0);
+
+    if (!item) {
+        return;
+    }
+
+    const qint64 id =
+        item->data(Qt::UserRole).toLongLong();
+
+    emit category_archive_requested(id);
+    });
+
     connect(m_add_category_button, &QPushButton::clicked,
         this, [this]() {
     emit category_add_requested(
@@ -970,8 +994,7 @@ void Timer_View::build_category_settings(
     });
 
 
-    m_archive_category_button =
-        new QPushButton("Archive Selected", category_group);
+
 
 
     m_delete_category_button =

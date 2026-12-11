@@ -144,6 +144,8 @@ signals:
     void scheduled_delete_requested(qint64 scheduled_id);
     void category_delete_requested(qint64 archetype_id);
 
+    void category_archive_requested(qint64 id);
+
 private:
     QLabel* m_timer_label = nullptr;
     QLabel* m_status_label = nullptr;

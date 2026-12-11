@@ -544,19 +544,39 @@ int main(int argc, char* argv[])
             view.clear_task_archetypes();
 
 
-            view.clear_category_rows();
+            QList<TaskArchetype> archetypes;
 
-            for (const auto& archetype : archetypes) {
-                view.add_task_archetype(
-                    archetype.id,
-                    archetype.name);
+            if (!repository.load_active_archetypes(archetypes)) {
+                view.show_task_save_result(
+                    false, repository.last_error());
+            } else {
+                view.clear_task_archetypes();
 
-                view.add_category_row(
-                    archetype.id,
-                    archetype.name,
-                    false);
+                for (const auto& archetype : archetypes) {
+                    view.add_task_archetype(
+                        archetype.id,
+                        archetype.name);
+                }
+
+                qDebug() << "Loaded active archetypes:"
+                         << archetypes.size();
             }
 
+            QList<TaskArchetype> all_archetypes;
+
+            if (!repository.load_all_archetypes(all_archetypes)) {
+                view.show_task_save_result(
+                    false, repository.last_error());
+            } else {
+                view.clear_category_rows();
+
+                for (const auto& archetype : all_archetypes) {
+                    view.add_category_row(
+                        archetype.id,
+                        archetype.name,
+                        archetype.archived);
+                }
+            }
             qDebug() << "Loaded active archetypes:"
                      << archetypes.size();
 
@@ -836,6 +856,94 @@ int main(int argc, char* argv[])
         view.show_task_save_result(
             true, "Category renamed successfully.");
     });
+QObject::connect(
+    &view,
+    &Timer_View::category_archive_requested,
+    &view,
+    [&repository, &view](qint64 id) {
+
+        if (id <= 0) {
+            view.show_task_save_result(
+                false, "Select a category.");
+            return;
+        }
+
+        QList<TaskArchetype> archetypes;
+
+        if (!repository.load_all_archetypes(archetypes)) {
+            view.show_task_save_result(
+                false, repository.last_error());
+            return;
+        }
+
+        // Find the selected category.
+        auto it = std::find_if(
+            archetypes.begin(),
+            archetypes.end(),
+            [id](const TaskArchetype& archetype) {
+                return archetype.id == id;
+            });
+
+        if (it == archetypes.end()) {
+            view.show_task_save_result(
+                false, "Category not found.");
+            return;
+        }
+
+        // Toggle archived status.
+        const bool success = it->archived
+            ? repository.restore_archetype(id)
+            : repository.archive_archetype(id);
+
+        if (!success) {
+            view.show_task_save_result(
+                false, repository.last_error());
+            return;
+        }
+
+        // Reload active categories for task selectors.
+        QList<TaskArchetype> active_archetypes;
+
+        if (!repository.load_active_archetypes(active_archetypes)) {
+            view.show_task_save_result(
+                false, repository.last_error());
+            return;
+        }
+
+        view.clear_task_archetypes();
+
+        for (const auto& archetype : active_archetypes) {
+            view.add_task_archetype(
+                archetype.id,
+                archetype.name);
+        }
+
+        // Reload all categories for Settings.
+        QList<TaskArchetype> all_archetypes;
+
+        if (!repository.load_all_archetypes(all_archetypes)) {
+            view.show_task_save_result(
+                false, repository.last_error());
+            return;
+        }
+
+        view.clear_category_rows();
+
+        for (const auto& archetype : all_archetypes) {
+            view.add_category_row(
+                archetype.id,
+                archetype.name,
+                archetype.archived);
+        }
+
+        view.show_task_save_result(
+            true,
+            it->archived
+                ? "Category restored successfully."
+                : "Category archived successfully.");
+        }
+    );
+
 
     QObject::connect(
     &view,

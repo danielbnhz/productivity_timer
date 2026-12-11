@@ -1016,44 +1016,7 @@ bool SessionRepository::load_sessions_for_range(
 
     return true;
 }
-    bool SessionRepository::load_all_archetypes(
-        QList<TaskArchetype>& result)
-{
-    m_last_error.clear();
-    result.clear();
 
-    if (!database_is_ready()) {
-        return false;
-    }
-
-    const auto db =
-        QSqlDatabase::database(m_connection_name, false);
-
-    QSqlQuery query(db);
-
-    if (!query.exec(
-            "SELECT id, name , archived, default_priority "
-            "FROM task_archetypes "
-            "ORDER BY archived, name COLLATE NOCASE, id")) {
-        m_last_error = query.lastError().text();
-        return false;
-            }
-
-    while (query.next()) {
-        result.append(TaskArchetype{
-            query.value(0).toLongLong(),
-            query.value(1).toString()
-        });
-    }
-
-    if (query.lastError().isValid()) {
-        m_last_error = query.lastError().text();
-        result.clear();
-        return false;
-    }
-
-    return true;
-}
 
 
     bool SessionRepository::rename_archetype(
@@ -1237,5 +1200,92 @@ bool SessionRepository::load_sessions_for_range(
     return true;
 }
 
+    bool SessionRepository::load_all_archetypes(
+        QList<TaskArchetype>& result)
+{
+    m_last_error.clear();
+    result.clear();
+
+    if (!database_is_ready()) {
+        return false;
+    }
+
+
+
+    const auto db =
+        QSqlDatabase::database(m_connection_name, false);
+
+    if (!db.isValid() || !db.isOpen()) {
+        m_last_error = "Database connection is not available.";
+        return false;
+    }
+
+    QSqlQuery query(db);
+
+    if (!query.exec(
+        "SELECT id, name, archived, default_priority "
+        "FROM task_archetypes "
+        "ORDER BY archived, name COLLATE NOCASE, id"))
+    {
+        m_last_error = query.lastError().text();
+        return false;
+    }
+
+    while (query.next()) {
+        result.append(TaskArchetype{
+            query.value(0).toLongLong(),
+            query.value(1).toString(),
+            query.value(2).toInt() != 0,
+            query.value(3).toInt()
+        });
+    }
+
+    return true;
+}
+
+    bool SessionRepository::restore_archetype(
+    qint64 archetype_id)
+{
+    m_last_error.clear();
+
+    if (archetype_id <= 0) {
+        m_last_error = "Invalid category ID.";
+        return false;
+    }
+
+    if (!database_is_ready()) {
+        return false;
+    }
+
+    const auto db =
+        QSqlDatabase::database(m_connection_name, false);
+
+    if (!db.isValid() || !db.isOpen()) {
+        m_last_error = "Database connection is not available.";
+        return false;
+    }
+
+    QSqlQuery query(db);
+
+    query.prepare(
+        "UPDATE task_archetypes "
+        "SET archived = 0 "
+        "WHERE id = :id AND archived = 1"
+    );
+
+    query.bindValue(":id", archetype_id);
+
+    if (!query.exec()) {
+        m_last_error = query.lastError().text();
+        return false;
+    }
+
+    if (query.numRowsAffected() != 1) {
+        m_last_error = "Archived category not found.";
+        return false;
+    }
+
+    return true;
+}
 
 }
