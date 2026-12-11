@@ -837,8 +837,13 @@ bool SessionRepository::load_usage_summary(UsageSummary& result,
                     focused_duration_ms
                     * effective_priority_snapshot
                 ), 0)
-            FROM sessions
-            WHERE ended_at_utc >= :start
+                FROM sessions AS s
+                JOIN tasks AS t
+                    ON t.id = s.task_id
+                JOIN task_archetypes AS a
+                    ON a.id = t.archetype_id
+                WHERE s.ended_at_utc >= :start
+                  AND a.archived = 0
         )SQL")) {
             m_last_error = query.lastError().text();
             return false;
@@ -878,8 +883,10 @@ bool SessionRepository::load_usage_summary(UsageSummary& result,
             LEFT JOIN sessions AS s
                 ON s.task_id = t.id
                AND s.ended_at_utc >= :start
+            WHERE a.archived = 0
             GROUP BY a.id, a.name
             ORDER BY 2 DESC, a.name COLLATE NOCASE
+
         )SQL")) {
             m_last_error = query.lastError().text();
             result = UsageSummary{};
